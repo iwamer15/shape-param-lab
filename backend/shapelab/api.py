@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import shutil
 import struct
@@ -155,14 +156,23 @@ def make_router(data_dir: Path) -> APIRouter:
         if Path(name).suffix.lower() not in ALL_SUFFIXES:
             raise HTTPException(400, f"対応形式は {', '.join(ALL_SUFFIXES)} です")
         dst = models_dir / name
-        with open(dst, "wb") as f:
-            shutil.copyfileobj(file.file, f)
-        _clear(name)
+        # 同じ名前の形状があれば控えておき、新しい方が読めなかったら元に戻す
+        old = models_dir / f"{name}.bak" if dst.exists() else None
+        if old:
+            os.replace(dst, old)
         try:
+            with open(dst, "wb") as f:
+                shutil.copyfileobj(file.file, f)
+            _clear(name)
             load(name)
-        except HTTPException:
+        except Exception:
             dst.unlink(missing_ok=True)
+            if old:
+                os.replace(old, dst)
+            _clear(name)
             raise
+        if old:
+            old.unlink(missing_ok=True)
         return {"name": name}
 
     @router.post("/models/demo")
@@ -183,7 +193,9 @@ def make_router(data_dir: Path) -> APIRouter:
         if kind in ("stl", "fillet"):
             project["seg_angle"] = 30.0
             project["doe"]["constraints"] = ["rib_h <= bossB_h - 3", "rib_h - plate_t >= 8"]
-        (projects_dir / f"{pname}.json").write_text(json.dumps(project, ensure_ascii=False, indent=2), "utf-8")
+        pj = projects_dir / f"{pname}.json"
+        if not pj.exists():   # 同じ名前で保存した設定を消さない
+            pj.write_text(json.dumps(project, ensure_ascii=False, indent=2), "utf-8")
         return {"name": path.name, "project": pname, "data": project}
 
     @router.delete("/models/{name}")
@@ -308,7 +320,7 @@ def make_router(data_dir: Path) -> APIRouter:
         out = outputs_dir / _safe(body.out_name)
         if out.exists():
             if not body.overwrite:
-                raise HTTPException(409, f"出力先 {out.name} は既にあります（上書きする場合は overwrite）")
+                raise HTTPException(409, f"出力先 {out.name} は既にあります")
             shutil.rmtree(out)
         if body.samples is not None:
             samples = body.samples

@@ -1,1 +1,2 @@
-html, body, #root { height: 100%; margin: 0; }
+:root { color-scheme: light dark; }
+html, body, #root { height: 100%; margin: 0; background: light-dark(#f6f7f9, #14171c); }

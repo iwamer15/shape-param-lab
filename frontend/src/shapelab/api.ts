@@ -5,16 +5,14 @@ export class ShapeApi {
   constructor(public base = '/api/shape') {}
 
   private async req<T>(path: string, init?: RequestInit): Promise<T> {
-    const r = await fetch(this.base + path, init)
-    if (!r.ok) throw new Error(await errText(r))
+    const r = await send(this.base + path, init)
     return r.json() as Promise<T>
   }
   private post<T>(path: string, body: unknown) {
     return this.req<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   }
   private async packed<T>(path: string, init?: RequestInit): Promise<{ info: T; mesh: MeshData }> {
-    const r = await fetch(this.base + path, init)
-    if (!r.ok) throw new Error(await errText(r))
+    const r = await send(this.base + path, init)
     return unpack<T>(await r.arrayBuffer())
   }
 
@@ -62,12 +60,22 @@ export interface MorphInfo {
   seconds: number
 }
 
+async function send(url: string, init?: RequestInit) {
+  let r: Response
+  try { r = await fetch(url, init) } catch (e) {
+    if ((e as Error).name === 'AbortError') throw e
+    throw new Error('サーバーにつながりません。start.bat で起動しているか確かめてください')
+  }
+  if (!r.ok) throw new Error(await errText(r))
+  return r
+}
+
 async function errText(r: Response) {
   try {
     const j = await r.json()
     return typeof j.detail === 'string' ? j.detail : JSON.stringify(j.detail ?? j)
   } catch {
-    return `${r.status} ${r.statusText}`
+    return `サーバーから答えが返りませんでした（${r.status}）`
   }
 }
 

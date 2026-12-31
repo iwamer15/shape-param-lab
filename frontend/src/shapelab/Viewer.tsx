@@ -38,9 +38,8 @@ export function Viewer({ mesh, ghost, faceColors, hoverFace, fitKey, onPick, onM
   // 初期化
   useEffect(() => {
     const el = host.current!
-    const renderer = new THREE.WebGLRenderer({ antialias: true })
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })   // 背景は CSS（明るい表示・暗い表示）に任せる
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.setClearColor('#f4f6f9')
     el.appendChild(renderer.domElement)
     const scene = new THREE.Scene()
     const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 1e6)
@@ -301,7 +300,7 @@ export function Viewer({ mesh, ghost, faceColors, hoverFace, fitKey, onPick, onM
   }, [fitKey, mesh != null])
 
   return (
-    <div ref={host} className="sl-viewer">
+    <div ref={host} className="sl-viewer" role="img" aria-label="形状の 3D 表示。ドラッグで回転、ホイールで拡大、面をクリックで選択">
       <div ref={labelsEl} className="sl-dimlabels" />
     </div>
   )

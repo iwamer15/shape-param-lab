@@ -50,10 +50,10 @@
 
 .sl-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--control-h); padding: var(--sp-2) var(--sp-4);
   font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line-control); border-radius: var(--radius); cursor: pointer; text-decoration: none; white-space: nowrap; }
-.sl-btn:hover:not(:disabled) { background: var(--panel2); }
-.sl-btn:disabled { color: var(--muted); background: var(--panel2); border-color: var(--line); cursor: default; }
+.sl-btn:hover:not(:disabled, [aria-disabled=true]) { background: var(--panel2); }
+.sl-btn:is(:disabled, [aria-disabled=true]) { color: var(--muted); background: var(--panel2); border-color: var(--line); cursor: default; }
 .sl-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 700; }
-.sl-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+.sl-primary:hover:not(:disabled, [aria-disabled=true]) { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
 .sl-danger { color: var(--err); border-color: var(--err); }
 .sl-quiet { border-color: transparent; background: none; color: var(--accent); }
 .sl-quiet:disabled { border-color: transparent; background: none; }
@@ -89,6 +89,7 @@
 .sl-toast { position: absolute; z-index: 20; left: 50%; bottom: var(--sp-6); transform: translateX(-50%); display: flex; align-items: center; gap: var(--sp-5);
   max-width: calc(100% - 32px); width: max-content; background: var(--text); color: var(--bg); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); padding: var(--sp-3) var(--sp-5); }
 .sl-toast button { flex: none; font: inherit; font-weight: 700; color: inherit; background: none; border: 0; padding: var(--sp-2); cursor: pointer; text-decoration: underline; }
+.sl-toast button:focus-visible { outline-color: currentColor; }
 
 /* ---- 上の帯と手順 ---- */
 .sl-top { display: flex; align-items: center; gap: var(--sp-3) var(--sp-5); padding: var(--sp-3) var(--sp-5); background: var(--panel); border-bottom: 1px solid var(--line); }

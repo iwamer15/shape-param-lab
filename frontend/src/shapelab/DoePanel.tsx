@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ShapeApi } from './api'
 import type { DoeSettings, GenRow, Job, Param, Project } from './types'
-import { Dialog, Fold, NumInput, useReveal } from './ui'
+import { Dialog, Fold, NumInput, focusOn, lostFocus, useReveal } from './ui'
 import { fmt, stamp } from './util'
 
 const FORMAT_HINT: Record<string, string> = {
@@ -124,6 +124,8 @@ export function DoePanel({ hidden, api, model, params, doe, methods, morphMethod
   const jobRef = useReveal<HTMLDivElement>(job?.id)
   const rowsRef = useReveal<HTMLDivElement>(rows.length ? rows : null)
   const running = job?.status === 'running'
+  // 「中止する」が消えたあとは、結果へ移る
+  useEffect(() => { if (!hidden && job && !running && lostFocus()) focusOn(jobRef.current) }, [running])
   const fixed = doe.method === 'grid' || doe.method === 'oat'
   const total = doe.method === 'grid' ? Math.pow(Math.max(2, doe.levels), active.length) : null
   const suggestN = Math.max(10, active.length * 10)
@@ -149,8 +151,7 @@ export function DoePanel({ hidden, api, model, params, doe, methods, morphMethod
             <h3>{running ? `● 作っています… ${job.done}/${job.total}` : lost ? '× 進み具合が分からなくなりました' : job.status === 'done' ? (job.ok ? (failed.length ? `! ${job.ok} 形状を作りました（${failed.length} 件は作れませんでした）` : `✓ ${job.ok} 形状を作りました`) : '× 1 つも作れませんでした')
               : job.status === 'cancelled' ? `− 中止しました（${job.ok} 形状は保存済み）` : '× 途中で失敗しました'}</h3>
             {running && <div className="sl-bar"><div style={{ width: `${(100 * job.done) / Math.max(job.total, 1)}%` }} /></div>}
-            {running && <div className="sl-card-foot"><span className="sl-sub">{left > 0 ? `あと約 ${left < 90 ? `${left} 秒` : `${Math.ceil(left / 60)} 分`}` : 'まもなく目安の時間が出ます'}</span>
-              <button className="sl-btn sl-small" onClick={() => api.cancel(job.id).catch(e => setErr(`中止できませんでした: ${(e as Error).message}`))}>中止する</button></div>}
+            {running && <div className="sl-card-foot"><span className="sl-sub">{left > 0 ? `あと約 ${left < 90 ? `${left} 秒` : `${Math.ceil(left / 60)} 分`}` : 'まもなく目安の時間が出ます'}</span></div>}
             {lost && <p>サーバーとの接続が切れました。start.bat の画面が開いているか確かめてください。作り終えた分は、下のフォルダに残っています。</p>}
             {job.status === 'error' && job.error && <div className="sl-note err" role="alert">{job.error}</div>}
             {failed.length > 0 && (
@@ -249,8 +250,10 @@ export function DoePanel({ hidden, api, model, params, doe, methods, morphMethod
         {err && <div className="sl-note err" role="alert">× {err}</div>}
         {blocked && !running && <span className="sl-field-err">{blocked}</span>}
         <div className="sl-row">
-          {!rows.length && <button className="sl-btn" disabled={!active.length || hasErrors || busy} onClick={plan}>{busy ? '選んでいます…' : '組み合わせを見る'}</button>}
-          <button className="sl-btn sl-primary" disabled={!!blocked || running || starting} onClick={() => (same ? setAsking(true) : start(false))}>
+          {running && <button className="sl-btn" onClick={() => api.cancel(job.id).catch(e => setErr(`中止できませんでした: ${(e as Error).message}`))}>中止する</button>}
+          {!rows.length && !running && <button className="sl-btn" disabled={!active.length || hasErrors} aria-disabled={busy} onClick={() => { if (!busy) plan() }}>{busy ? '選んでいます…' : '組み合わせを見る'}</button>}
+          <button className="sl-btn sl-primary" disabled={!!blocked && !running} aria-disabled={running || starting}
+            onClick={() => { if (running || starting) return; if (same) setAsking(true); else start(false) }}>
             {running || starting ? '作っています…' : count ? `${count} 形状を作る` : '形状を作る'}</button>
         </div>
       </div>

@@ -186,8 +186,8 @@ export function RangeStep(p: RangeProps) {
               </div>
               {off ? <p className="sl-sub">元の値 {x.kind === 'diameter' ? 'φ' : ''}{fmt(base)} mm のままにします</p> : <>
                 <div className="sl-range">
-                  <label className="sl-field"><span className="sl-label">最小（mm）</span><NumInput value={x.min} step={x.step || 0.5} onChange={v => p.onChange({ ...x, min: v })} /></label>
-                  <label className="sl-field"><span className="sl-label">最大（mm）</span><NumInput value={x.max} step={x.step || 0.5} onChange={v => p.onChange({ ...x, max: v })} /></label>
+                  <label className="sl-field"><span className="sl-label">最小（mm）</span><NumInput label={`${name} の最小（mm）`} value={x.min} step={x.step || 0.5} onChange={v => p.onChange({ ...x, min: v })} /></label>
+                  <label className="sl-field"><span className="sl-label">最大（mm）</span><NumInput label={`${name} の最大（mm）`} value={x.max} step={x.step || 0.5} onChange={v => p.onChange({ ...x, max: v })} /></label>
                 </div>
                 <div className="sl-rangebar" aria-hidden><div className="sl-rangebar-track" /><div className="sl-rangebar-base" style={{ left: `${pos}%` }} /></div>
                 <div className="sl-row">
@@ -233,7 +233,7 @@ export function RangeStep(p: RangeProps) {
       <div className="sl-foot">
         {blocked && <span className="sl-field-err">{blocked}</span>}
         <div className="sl-row">
-          <button className="sl-btn" disabled={busy || !!blocked} onClick={check}
+          <button className="sl-btn" disabled={!!blocked} aria-disabled={busy} onClick={() => { if (!busy) check() }}
             title="各寸法を最小・最大にしても形が作れるかを、先に確かめます">{busy ? <>確かめています… <Elapsed /></> : '端の値で試す'}</button>
           <button className="sl-btn sl-primary" disabled={!!blocked} onClick={p.onNext}>次へ: 形状を作る</button>
         </div>

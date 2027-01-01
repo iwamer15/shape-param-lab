@@ -64,10 +64,21 @@ export function Dialog({ title, action, danger, disabled, onOk, onClose, childre
   )
 }
 
+/** 押したボタンが消えるなどして、キーボードの居場所がなくなったか */
+export const lostFocus = () => !document.activeElement || document.activeElement === document.body
+/** ふだんは止まらない要素（見出しや結果）へ、居場所を移す */
+export function focusOn(el: HTMLElement | null | undefined) {
+  if (el) { el.tabIndex = -1; el.focus({ preventScroll: true }) }
+}
+
 /** 結果が画面の外に出たとき、見える所まで送る。返した ref を結果の要素に付ける */
 export function useReveal<T extends HTMLElement>(on: unknown) {
   const ref = useRef<T>(null)
-  useEffect(() => { if (on) ref.current?.scrollIntoView({ block: 'start' }) }, [on])
+  useEffect(() => {
+    if (!on) return
+    ref.current?.scrollIntoView({ block: 'start' })
+    if (lostFocus()) focusOn(ref.current)
+  }, [on])
   return ref
 }
 

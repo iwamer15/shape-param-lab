@@ -10,7 +10,7 @@ import { ParamCard } from './ParamCard'
 import { LoadStep, RangeStep, type Step, StepBar } from './Steps'
 import { describeFace, suggestionsFor } from './suggest'
 import type { CheckResult, DoeSettings, MeshData, ModelInfo, Param, Project } from './types'
-import { Dialog, Elapsed, Fold } from './ui'
+import { Dialog, Elapsed, Fold, focusOn, lostFocus } from './ui'
 import { PALETTE, fmt, newParam } from './util'
 import { Viewer } from './Viewer'
 
@@ -74,6 +74,18 @@ export function ShapeLab({ apiBase = '/api/shape' }: { apiBase?: string }) {
     api.meta().then(m => { setMeta(m); setOffline(false); refreshLists() }).catch(() => setOffline(true))
   }, [api, refreshLists])
   useEffect(connect, [connect])
+
+  // キーボードで使う人のために、押したボタンが消えたときの行き先を決める（ほかの所にいるときは動かさない）
+  const panelRef = useRef<HTMLElement>(null)
+  const undoRef = useRef<HTMLButtonElement>(null)
+  const focusHeading = () => focusOn(panelRef.current?.querySelector<HTMLElement>('section:not([hidden]) h2'))
+  useEffect(() => { if (model && !loading && lostFocus()) focusHeading() }, [step, model, loading])
+  const wasUndo = useRef(false)
+  useEffect(() => {
+    if (!lostFocus()) { wasUndo.current = false; return }
+    if (toast?.undo) { undoRef.current?.focus({ preventScroll: true }); wasUndo.current = true }
+    else if (wasUndo.current) { focusHeading(); wasUndo.current = false }
+  }, [toast])
 
   const isMesh = info?.model.type === 'mesh'
   const project = useCallback((): Project => ({
@@ -215,6 +227,8 @@ export function ShapeLab({ apiBase = '/api/shape' }: { apiBase?: string }) {
   const addParam = (p: Param) => {
     setParams(ps => [...ps, p]); setActive(p.id); setPopup(null)
     if (step !== 2) setStep(2)
+    // 作った寸法のカードへ移る（候補の窓が閉じたあと）
+    window.setTimeout(() => panelRef.current?.querySelector<HTMLElement>('.sl-param.on input[type=range]')?.focus())
     flash('寸法を作りました。スライダーか、3D の ● をドラッグすると形が変わります')
   }
   const removeParam = (id: string) => {
@@ -324,7 +338,7 @@ export function ShapeLab({ apiBase = '/api/shape' }: { apiBase?: string }) {
           {loading && <div className="sl-loading" role="status">{loading} <Elapsed /></div>}
         </main>
 
-        <aside className="sl-panel" aria-label="今の手順">
+        <aside ref={panelRef} className="sl-panel" aria-label="今の手順">
           {step === 1 && (
             <LoadStep models={models} projects={projects} model={model} info={info} busy={!!loading || offline}
               onUpload={upload} onOpen={loadModel} onProject={loadProject} onDemo={demo}
@@ -395,7 +409,7 @@ export function ShapeLab({ apiBase = '/api/shape' }: { apiBase?: string }) {
         </aside>
       </div>
 
-      {toast && <div className="sl-toast" role="status">{toast.text}{toast.undo && <button onClick={toast.undo}>元に戻す</button>}</div>}
+      {toast && <div className="sl-toast" role="status">{toast.text}{toast.undo && <button ref={undoRef} onClick={toast.undo}>元に戻す</button>}</div>}
       {saving && (
         <Dialog title="設定を保存" action={nameTaken ? '上書き保存する' : '保存する'} disabled={!saving.name.trim()} onOk={save} onClose={() => setSaving(null)}>
           <label className="sl-field"><span className="sl-label">名前</span>
